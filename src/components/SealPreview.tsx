@@ -55,16 +55,18 @@ const Stage=styled.div`
 const Result=styled.div`animation:${appear} .5s ease-out both; & h2{margin:10px 0 4px} & p{margin:5px 0} & > button{display:block;width:100%;margin-top:16px} @media(prefers-reduced-motion:reduce){animation:none}`;
 const Status=styled.p`min-height:2.8em;display:grid;place-content:center;margin:6px 0!important;word-break:keep-all;`;
 const Tag=styled.div`background:#fff5e8;border:1px dashed #dcaab8;border-radius:16px;margin:14px auto;padding:10px 12px;color:#a05b79;max-width:240px; & strong{display:block;font-size:23px}`;
+const SaveButton=styled(Button)`&:disabled,&:disabled:hover,&:disabled:active{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}`;
 const FinalArt=styled.img`&&{width:100%;max-width:310px;display:block;margin:0 auto 12px;border-radius:24px}`;
 const positions=[{left:71,top:302,tilt:-15},{left:137,top:311,tilt:14},{left:203,top:296,tilt:-12},{left:108,top:238,tilt:12},{left:177,top:235,tilt:20}];
 const durations={depositing:3000,sealing:2450} as const;
-export function SealPreview({answers,onEdit,onHome,onSave,initialRibbon=0,initialConsent=false}:{answers:string[];onEdit:()=>void;onHome:()=>void;onSave?:(ribbon:number,consent:boolean)=>Promise<void>;initialRibbon?:number;initialConsent?:boolean}){
+export function SealPreview({answers,onEdit,onHome,onSave,initialRibbon=0,initialConsent}:{answers:string[];onEdit:()=>void;onHome:()=>void;onSave?:(ribbon:number,consent:boolean)=>Promise<void>;initialRibbon?:number;initialConsent?:boolean}){
  const [phase,setPhase]=useState<Phase>('depositing');
  const [ribbon,setRibbon]=useState(initialRibbon);
- const [consent,setConsent]=useState(initialConsent);
+ const [consent,setConsent]=useState(initialConsent??false);
+ const requiresConsent=!!onSave&&initialConsent===undefined;
  const [saving,setSaving]=useState(false);
  const [saveError,setSaveError]=useState('');
- async function seal(){if(saving)return;if(!onSave){setPhase('sealing');return;}setSaving(true);setSaveError('');try{await onSave(ribbon,consent);setPhase('sealing');}catch(e){setSaveError(e instanceof Error?e.message:'저장하지 못했어요. 다시 확인해 주세요.');}finally{setSaving(false)}}
+ async function seal(){if(saving)return;if(requiresConsent&&!consent){setSaveError('방송 공개 동의에 체크해 주세요.');return;}if(!onSave){setPhase('sealing');return;}setSaving(true);setSaveError('');try{await onSave(ribbon,consent);setPhase('sealing');}catch(e){setSaveError(e instanceof Error?e.message:'저장하지 못했어요. 다시 확인해 주세요.');}finally{setSaving(false)}}
  const {flavors:candies,example}=previewCandies(answers);
  const busy=phase==='depositing'||phase==='sealing';
  useEffect(()=>{
@@ -89,8 +91,8 @@ export function SealPreview({answers,onEdit,onHome,onSave,initialRibbon=0,initia
  <Status role="status">{phase==='depositing'?'편지가 별사탕으로 변신하는 중…':phase==='ready'?'별사탕이 병 안에 쏙!':phase==='sealing'?'유리병을 닫고 리본을 묶는 중…':onSave?'별사탕 저장 완료!':'리본 봉인 연출 완료!'}</Status>
  {busy?<SecondaryButton onClick={()=>setPhase(phase==='depositing'?'ready':'sealed')}>애니메이션 건너뛰기</SecondaryButton>:phase==='ready'?<>
  <h2>나만의 리본 고르기</h2><RibbonRow>{ribbons.map((r,i)=><RibbonSwatch key={r.name} $color={r.color} aria-label={r.name} aria-pressed={ribbon===i} onClick={()=>setRibbon(i)}/>)}</RibbonRow><RibbonChoice>선택한 색상: {ribbons[ribbon].name}</RibbonChoice>
- {onSave&&<><Note>유자는 개인정보 검수를 위해 편지를 읽을 수 있어요. 동의한 편지만 2027년 12월 31일 개봉식에서 검수 후 공개될 수 있어요.</Note><label style={{display:'flex',gap:8,textAlign:'left',alignItems:'flex-start'}}><input type="checkbox" checked={consent} disabled={saving} onChange={e=>setConsent(e.target.checked)}/>방송에서 검수된 편지 내용을 공개하는 데 동의해요 (선택)</label></>}
- {saveError&&<Note role="alert">{saveError}</Note>}<Button disabled={saving} onClick={seal}>{saving?'저장 중…':onSave?'🎀 리본 묶고 저장하기':'🎀 리본 묶고 봉인 체험하기'}</Button><SecondaryButton disabled={saving} onClick={onEdit}>편지 다시 보기</SecondaryButton>
+ {onSave&&<><Note>유자는 개인정보 검수를 위해 편지를 읽을 수 있어요. 타임 별사탕은 2027년 12월 31일 방송 개봉식에서 함께 읽는 참여형 콘텐츠이며, 검수 후 공개될 수 있어요.</Note><label style={{display:'flex',gap:8,textAlign:'left',alignItems:'flex-start'}}><input type="checkbox" checked={consent} disabled={saving} aria-required={requiresConsent} onChange={e=>{setConsent(e.target.checked);setSaveError('')}}/>방송에서 검수된 편지 내용을 공개하는 데 동의해요 {requiresConsent?'(필수)':'(기존 편지 공개 동의 변경)'}</label>{requiresConsent&&!consent&&<Note>방송 공개에 동의해야 새 별사탕을 저장할 수 있어요.</Note> }</>}
+ {saveError&&<Note role="alert">{saveError}</Note>}<SaveButton disabled={saving||(requiresConsent&&!consent)} onClick={seal}>{saving?'저장 중…':onSave?'🎀 리본 묶고 저장하기':'🎀 리본 묶고 봉인 체험하기'}</SaveButton><SecondaryButton disabled={saving} onClick={onEdit}>편지 다시 보기</SecondaryButton>
  </>:<Result><FinalArt src={jarImage} alt="꿀빵베이커리의 기존 별사탕 기념 일러스트"/><h2>{onSave?'별사탕을 소중히 보관했어요!':'별사탕 봉인 미리보기 완료!'}</h2><p>오늘의 마음을 한 알씩 담아,<br/>일 년 뒤의 우리에게🩷</p><Tag>우리 다시 만나는 날<strong>2027.12.31</strong></Tag><p>그날까지 유자가 소중하게 지켜줄게🩷</p><Button onClick={onHome}>메인으로 돌아가기</Button>{!onSave&&<><SecondaryButton onClick={()=>setPhase('depositing')}>애니메이션 다시 보기</SecondaryButton><SecondaryButton onClick={onEdit}>편지 다시 보기</SecondaryButton></>}</Result>}
  <Note>{example?'빈 편지는 체험용 별사탕 5알로 표시해요.':'작성한 질문 '+candies.length+'개를 별사탕으로 표현했어요.'}<br/>{onSave?'작성 기간에는 보관함에서 수정할 수 있어요.':'연출 미리보기입니다. 실제 저장·봉인되지 않으며 새로고침하면 입력이 사라져요.'}</Note>
  </Card></Panel>;
