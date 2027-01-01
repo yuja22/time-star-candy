@@ -1,6 +1,6 @@
 export const OPEN_AT = '2027-12-31T00:00:00+09:00';
 export const QUESTIONS = [
-  {name:'딸기 별사탕', question:'2027년 꼭 이루고 싶은 나의 소원', icon:'🍓'},
+  {name:'딸기 별사탕', question:'2027년 꼭 이루고 싶은 나의 목표', icon:'🍓'},
   {name:'포도 별사탕', question:'일 년 뒤의 나에게 보내는 편지', icon:'🍇'},
   {name:'꿀 별사탕', question:'일 년 뒤의 꿀유자에게 보내는 편지', icon:'🍯'},
   {name:'소다 별사탕', question:'2027년 새롭게 도전하고 싶은 일', icon:'🫧'},
